@@ -1,0 +1,9 @@
+name: Check radio hooks
+on: [push, pull_request]
+jobs:
+  hooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck radio/* tests/hooks.sh
+      - run: sh tests/hooks.sh

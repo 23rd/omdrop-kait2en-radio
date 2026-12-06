@@ -1,0 +1,25 @@
+#!/bin/sh
+set -eu
+
+[ "$#" -eq 0 ] || exit 2
+unit=omdrop-kait2en-radio.service
+fail() {
+    journalctl -b -u "$unit" -n 8 --no-pager >&2 || :
+    echo "$1" >&2
+    exit 3
+}
+
+if ! systemctl start "$unit"; then
+    fail 'KaiT2en could not start the AirDrop radio.'
+fi
+
+for _ in $(seq 1 60); do
+    systemctl is-active --quiet "$unit" || break
+    if ip -6 -o address show dev awdl0 scope link 2>/dev/null | grep -q 'inet6.*fe80:'; then
+        echo '{"announce":{"plain":true}}'
+        exit 0
+    fi
+    sleep 0.25
+done
+
+fail 'KaiT2en did not bring up the AirDrop interface.'

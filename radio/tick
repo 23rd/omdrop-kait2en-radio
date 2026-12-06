@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+[ "$#" -eq 1 ] || exit 2
+case "$1" in
+    ''|*[!0-9]*) exit 2 ;;
+esac
+systemctl is-active --quiet omdrop-kait2en-radio.service || exit 4
+[ -d /sys/class/net/awdl0 ] || exit 4
