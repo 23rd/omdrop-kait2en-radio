@@ -1,0 +1,29 @@
+name: Build Arch package
+on: workflow_dispatch
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: pacman -Syu --needed --noconfirm base-devel rust python iproute2
+      - name: Build and test as an unprivileged user
+        run: |
+          useradd -m builder
+          install -o builder -g builder -m644 PKGBUILD /home/builder/
+          cd /home/builder
+          runuser -u builder -- makepkg --nodeps
+      - name: Install and verify the package in the disposable container
+        run: |
+          cd /home/builder
+          package=$(find . -maxdepth 1 -name 'omdrop-kait2en-radio-*.pkg.tar.zst' ! -name '*-debug-*')
+          pacman -U --noconfirm --assume-installed omdrop-core "$package"
+          pacman -Qkk omdrop-kait2en-radio
+          /usr/lib/omdrop-kait2en/t2drop awdl-only --help
+          /usr/lib/omdrop/radio/probe --json | python -c 'import json,sys; p=json.load(sys.stdin); assert p["hooks"] == 1 and not p["missing"]'
+          install -m644 "$package" "$GITHUB_WORKSPACE/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-package
+          path: '*.pkg.tar.zst'
