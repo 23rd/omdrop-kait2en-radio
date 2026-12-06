@@ -8,6 +8,9 @@ arch=('x86_64')
 url='https://github.com/23rd/omdrop-kait2en-radio'
 license=('GPL-3.0-or-later')
 depends=('omdrop-core' 'iproute2' 'systemd' 'glibc' 'gcc-libs')
+# GCC LTO objects from ring cannot be linked by Rust's LLVM linker.
+options=('!lto')
+
 makedepends=('cargo')
 checkdepends=('python')
 conflicts=('omdrop-awdl' 'brcmfmac-awdl-dkms' 'omdrop-owl' 'omdrop-bcm4360')
